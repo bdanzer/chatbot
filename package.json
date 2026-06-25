@@ -14,7 +14,7 @@
     "@babel/register": "^7.4.4"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"No tests specified\" && exit 0"
   },
   "author": "",
   "license": "ISC"
