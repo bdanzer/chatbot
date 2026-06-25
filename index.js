@@ -41,8 +41,12 @@ function onMessageHandler(channel, context, msg, self) {
         }
     } else {
         if (levelCode) {
-            ChatBot.addLevelCode(levelCode, context);
-            client.say(channel, `Thanks for submitting your level, ${context['display-name']}. ${levelCode[0]} was added to the queue.`);
+            if (!ChatBot.isInQueue(context.username)) {
+                ChatBot.addLevelCode(levelCode, context);
+                client.say(channel, `Thanks for submitting your level, ${context['display-name']}. ${levelCode[0]} was added to the queue.`);
+            } else {
+                client.say(channel, `${context['display-name']}, you already have a level in the queue. Please wait for it to be played before adding another.`);
+            }
         }
     }
 }
