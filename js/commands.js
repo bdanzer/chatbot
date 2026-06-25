@@ -2,9 +2,6 @@ class CommandHelper {
     constructor(client, chatbot) {
         this.client = client
         this.ChatBot = chatbot
-
-        this.nextuser = Object.keys(chatbot.levels)[1];
-        this.currentUser = Object.keys(chatbot.levels)[0];
     }
 
     rollDice() {
@@ -41,15 +38,10 @@ class CommandHelper {
     list(channel, context, msg, self) {
         if (this.ChatBot.getLevelCount()) {
             var string = ``;
-            var i = 1;
             console.log(this.ChatBot.levels);
-            for (let username in this.ChatBot.levels) {
-                if (i < 10) {
-                    string += `${i}. ${username}: ${this.ChatBot.levels[username]} - `;
-                    i++;
-                } else {
-                    break;
-                }
+            for (let i = 0; i < Math.min(this.ChatBot.levels.length, 10); i++) {
+                const level = this.ChatBot.levels[i];
+                string += `${i + 1}. ${level.username}: ${level.code} - `;
             }
 
             this.client.say(channel, string);
@@ -59,8 +51,9 @@ class CommandHelper {
     }
 
     current(channel, context, msg, self) {
-        if (this.currentUser) {
-            this.client.say(channel, `Current level is ${this.ChatBot.levels[this.currentUser]} made by ${this.currentUser}`);
+        const currentLevel = this.ChatBot.getCurrentLevel();
+        if (currentLevel) {
+            this.client.say(channel, `Current level is ${currentLevel.code} made by ${currentLevel.username}`);
         } else {
             this.client.say(channel, `There are no current levels.`);
         }
@@ -89,8 +82,15 @@ class CommandHelper {
     }
 
     next(channel, context, msg, self) {
-        if (this.nextuser) {
-            this.client.say(channel, `The next level is: ${this.ChatBot.levels[this.nextuser]} by ${this.nextuser}. When you are done with your current level: ${this.ChatBot.levels[this.currentUser]} by ${this.currentUser} use !done.`);
+        const currentLevel = this.ChatBot.getCurrentLevel();
+        const nextLevel = this.ChatBot.getNextLevel();
+
+        if (nextLevel) {
+            if (currentLevel) {
+                this.client.say(channel, `The next level is: ${nextLevel.code} by ${nextLevel.username}. When you are done with your current level: ${currentLevel.code} by ${currentLevel.username} use !done.`);
+            } else {
+                this.client.say(channel, `The next level is: ${nextLevel.code} by ${nextLevel.username}.`);
+            }
         } else {
             this.client.say(channel, `There are no levels next.`);
         }
@@ -109,16 +109,20 @@ class CommandHelper {
             return;
         }
 
-        if (this.nextuser) {
-            this.client.say(channel, `Moving onto the next level ${this.ChatBot.levels[this.nextuser]} by ${this.nextuser}`);
-        } else if (this.currentUser && !this.nextuser) {
-            this.client.say(channel, `There are no more levels to move onto.`);
+        const currentLevel = this.ChatBot.getCurrentLevel();
+
+        if (!currentLevel) {
+            this.client.say(channel, `There are no levels to skip.`);
+            return;
         }
 
-        if (this.currentUser) {
-            delete this.ChatBot.levels[this.currentUser];
+        this.ChatBot.removeCurrentLevel();
+        const nextLevel = this.ChatBot.getCurrentLevel();
+
+        if (nextLevel) {
+            this.client.say(channel, `Moving onto the next level ${nextLevel.code} by ${nextLevel.username}`);
         } else {
-            this.client.say(channel, `There are no more levels to move onto.`);
+            this.client.say(channel, `${currentLevel.username}'s level has been skipped. There are no more levels in the queue.`);
         }
     }
 
@@ -135,15 +139,10 @@ class CommandHelper {
          * If we even have levels then find the position
          */
         if (this.ChatBot.hasLevels()) {
-            let position = 1;
-            if (context.username in this.ChatBot.levels) {
-                for (let username in this.ChatBot.levels) {
-                    if (username === context.username) {
-                        this.client.say(channel, `${context.username}, you are in position number ${position}. There are ${position - 1} levels ahead of you.`);
-                        break;
-                    }
-                    position++;
-                }
+            const position = this.ChatBot.getUserPosition(context.username);
+            if (position !== -1) {
+                const displayPosition = position + 1;
+                this.client.say(channel, `${context.username}, you are in position number ${displayPosition}. There are ${position} levels ahead of you.`);
             } else {
                 this.client.say(channel, `Looks like you don't have a level added yet. To add a level use this command: !add xxx-xxx-xxx.`);
             }
