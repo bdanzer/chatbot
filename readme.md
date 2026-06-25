@@ -12,3 +12,5 @@ Follow the steps below to get it running:
 * Create a twitch account that will be the bot along with an oath code from that twitch account: https://twitchapps.com/tmi/
 * Enter the details in a auth.json file from auth-example.json 
 * run program with `node index.js`
+
+Hello World
